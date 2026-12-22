@@ -158,15 +158,30 @@
                 <div class="p-label">Tarikh Dikembalikan</div>
                 <div class="p-value">${escapeHtml(view.tarikhKembali)} (${escapeHtml(view.hariKembali)})</div>
               </div>
+            </div>
+            <div class="p-row">
               <div class="p-field">
                 <div class="p-label">Masa Mula</div>
                 <div class="p-value">${escapeHtml(view.masaMula)}</div>
+              </div>
+              <div class="p-field">
+                <div class="p-label">Masa Tamat / Masa Dikembalikan</div>
+                <div class="p-value">${escapeHtml(view.masaTamat || '')}</div>
               </div>
             </div>
           </div>
 
           <div class="p-section">
             <div class="p-section-title">Maklumat Perjalanan</div>
+            <div class="p-row">
+              <div class="p-field">
+                <div class="p-label">Jenis Perjalanan</div>
+                <div class="check-list">
+                  <span class="check-item"><span class="box ${view.jenisPerjalanan === 'OS' ? 'on' : ''}">${view.jenisPerjalanan === 'OS' ? '✓' : ''}</span> Outstation (OS) &ndash; luar daerah Kota Kinabalu</span>
+                  <span class="check-item"><span class="box ${view.jenisPerjalanan === 'SKK' ? 'on' : ''}">${view.jenisPerjalanan === 'SKK' ? '✓' : ''}</span> Sekitar Kota Kinabalu (SKK)</span>
+                </div>
+              </div>
+            </div>
             <div class="p-row">
               <div class="p-field">
                 <div class="p-label">Destinasi</div>
@@ -183,6 +198,17 @@
                 <div class="p-value">${escapeHtml(view.tujuan)}</div>
               </div>
             </div>
+            ${view.pemanduAuth ? `
+            <div class="p-row">
+              <div class="p-field">
+                <div class="p-label">Pemandu Authorized (pilihan pemohon)</div>
+                <div class="p-value">${escapeHtml(view.pemanduAuth)}</div>
+              </div>
+              <div class="p-field" style="flex:0 0 200px;min-width:160px;">
+                <div class="p-label">No. Kenderaan</div>
+                <div class="p-value">${escapeHtml(view.kenderaanAuth)}</div>
+              </div>
+            </div>` : ''}
           </div>
 
           <div class="p-section">
