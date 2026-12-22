@@ -459,8 +459,8 @@
   <script>
     // ====================== KONFIGURASI - WAJIB TUKAR ======================
     const API_URL = 'https://script.google.com/macros/s/AKfycbynLau1pPfiNXX0K-ISdLdeAaVzmhpamH7sMYZGReiXP9kXP6vEJ58-HXTrEzjGN8wM/exec';
-    const DRIVERS = ['Ag. Ibrahim','Porres Andrew','Suhairey Jafar','Bryan Pius','Mohd Shaiful','Mohd Ikhmal','Mohd Khairul'];
-    const KENDERAAN = [
+    var DRIVERS = ['Ag. Ibrahim','Porres Andrew','Suhairey Jafar','Bryan Pius','Mohd Shaiful','Mohd Ikhmal','Mohd Khairul'];
+    var KENDERAAN = [
       { no: 'SJC 7806',   jenis: 'TOYOTA HILUX' },
       { no: 'SJD 4786',   jenis: 'FORTUNER' },
       { no: 'SJG 9967',   jenis: 'FORTUNER' },
@@ -476,6 +476,16 @@
       { no: 'SB 9465 A',  jenis: 'TOYOTA HILUX' },
       { no: 'SAA 6222 L', jenis: 'TOYOTA PRADO' }
     ];
+    // Senarai PKA & kenderaan dibaca dari tab "PKA" dan "Kenderaan" dalam Google Sheet.
+    // Senarai dalam fail ini hanya sandaran jika gagal dimuatkan.
+    var _senaraiP = null;
+    function muatSenarai(){
+      if (!_senaraiP) _senaraiP = apiGet('getSenarai').then(function(s){
+        if (s && s.pka && s.pka.length) DRIVERS = s.pka;
+        if (s && s.kenderaan && s.kenderaan.length) KENDERAAN = s.kenderaan;
+      }).catch(function(){ _senaraiP = null; });
+      return _senaraiP;
+    }
     // Paparan "No. Kenderaan (Jenis)" untuk jadual/kad
     function kenderaanLabel(no, jenis){
       if (!no || no === '-') return '';
@@ -562,6 +572,8 @@
         ADMIN_PIN_VALUE=pin;
         document.getElementById('pinGate').style.display='none';
         document.getElementById('adminContent').style.display='block';
+        await muatSenarai();
+        initUnavailForm();
         initFilters();
         loadPending(); loadHistory(); loadDriverStatus();
         requestNotifPermission();
@@ -947,7 +959,7 @@
         errBox.textContent = 'Ralat: '+err.message; errBox.classList.add('show');
       }
     });
-    initUnavailForm();
+    // Borang Uruskan PKA diisi selepas PIN (lihat submitPin) supaya guna senarai terkini dari Google Sheet.
 
     // ====================== JADUALKAN PKA (ADMIN TERUS) ======================
     // Masa Tamat / Dikembalikan dibuka untuk perjalanan 1 hari dan lebih sehari.
