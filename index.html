@@ -369,7 +369,7 @@
   <script>
     // ====================== KONFIGURASI - WAJIB TUKAR ======================
     const API_URL = 'https://script.google.com/macros/s/AKfycbynLau1pPfiNXX0K-ISdLdeAaVzmhpamH7sMYZGReiXP9kXP6vEJ58-HXTrEzjGN8wM/exec';
-    const DRIVERS = ['Ag. Ibrahim','Azrin','Suhairey Jafar','Bryan Pius','Mohd Shaiful','Mohd Ikhmal','Mohd Khairul'];
+    const DRIVERS = ['Ag. Ibrahim','Porres Andrew','Suhairey Jafar','Bryan Pius','Mohd Shaiful','Mohd Ikhmal','Mohd Khairul'];
     const BAHAGIAN_OPTIONS = ['Pejabat Pengurus Besar','Khidmat Pengurusan','Perancangan dan Pembangunan Strategik','Pembangunan Nelayan','Pembangunan Industri Perikanan'];
     const UNIT_GROUPS = {
       'Pejabat Pengurus Besar': ['Unit Pengurusan Petroleum','Unit Audit Dalam','Unit Pemasaran','Unit Perundangan dan Penguatkuasaan','Unit Komunikasi Korporat','Unit Kejuruteraan'],
@@ -454,7 +454,7 @@
       if (mula){
         var hari = Math.round((new Date(mula+'T00:00:00') - new Date(fmtDate(new Date())+'T00:00:00')) / 86400000);
         if (hari < HARI_NOTIS){
-          amaran.textContent = 'Tarikh Mula kurang daripada ' + HARI_NOTIS + ' hari dari hari ini. Permohonan ini akan ditanda LEWAT. Jika memerlukan pengangkutan secara terus, sila hubungi admin (Unit Pentadbiran).';
+          amaran.textContent = 'Tarikh Mula kurang daripada ' + HARI_NOTIS + ' hari dari hari ini. Permohonan ini akan ditanda LEWAT dan mungkin tidak dilayan. Jika memerlukan pengangkutan secara terus, sila hubungi admin (Unit Pentadbiran).';
           amaran.classList.add('show');
           return;
         }
