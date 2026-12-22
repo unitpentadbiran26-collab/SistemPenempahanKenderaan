@@ -454,7 +454,7 @@
       if (mula){
         var hari = Math.round((new Date(mula+'T00:00:00') - new Date(fmtDate(new Date())+'T00:00:00')) / 86400000);
         if (hari < HARI_NOTIS){
-          amaran.textContent = 'Tarikh Mula kurang daripada ' + HARI_NOTIS + ' hari dari hari ini. Permohonan ini akan ditanda LEWAT dan mungkin tidak dilayan. Jika memerlukan pengangkutan secara terus, sila hubungi admin (Unit Pentadbiran).';
+          amaran.textContent = 'Tarikh Mula kurang daripada ' + HARI_NOTIS + ' hari dari hari ini. Permohonan ini akan ditanda LEWAT. Jika memerlukan pengangkutan secara terus, sila hubungi admin (Unit Pentadbiran).';
           amaran.classList.add('show');
           return;
         }
