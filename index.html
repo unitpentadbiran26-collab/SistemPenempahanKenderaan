@@ -329,7 +329,7 @@
           <div class="amaran-lewat" id="amaranLewat"></div>
           <div class="field"><label>Masa Mula</label><input type="time" id="f_masaMula" required></div>
           <div class="field" id="masaTamatWrap">
-            <label>Masa Tamat / Masa Dikembalikan <span style="text-transform:none;font-weight:400;color:var(--ink-dim);">(pilihan)</span></label>
+            <label>Masa Tamat / Masa Dikembalikan</label>
             <input type="time" id="f_masaTamat">
             <div style="font-size:11px;color:var(--ink-dim);margin-top:5px;" id="masaTamatHint">Masa kenderaan dijangka dikembalikan pada Tarikh Dikembalikan. Kalau diisi, PKA automatik "Available" balik selepas jam ini.</div>
           </div>
@@ -800,6 +800,7 @@
       if (!tarikhKembali){ errBox.textContent='Sila pilih Tarikh Dikembalikan.'; errBox.classList.add('show'); return; }
       if (tarikhMula > tarikhKembali){ errBox.textContent='Tarikh kembali mesti sama atau selepas tarikh mula.'; errBox.classList.add('show'); return; }
       if (!masaMula){ errBox.textContent='Sila pilih Masa Mula.'; errBox.classList.add('show'); return; }
+      if (!masaTamat){ errBox.textContent='Sila isi Masa Tamat / Masa Dikembalikan.'; errBox.classList.add('show'); return; }
       if (masaTamat && tarikhMula === tarikhKembali && masaTamat <= masaMula){ errBox.textContent='Masa Tamat mesti selepas Masa Mula.'; errBox.classList.add('show'); return; }
       if (!nama){ errBox.textContent='Sila isi Nama Pemohon.'; errBox.classList.add('show'); return; }
       if (!bahagian){ errBox.textContent='Sila pilih Bahagian.'; errBox.classList.add('show'); return; }
