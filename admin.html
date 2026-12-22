@@ -223,6 +223,26 @@
   .cdlg select option{background:var(--paper-2);}
   .sj-tbl td.sj-os,.sj-tbl td.sj-skk{font-weight:600;}
   .sj-tbl th.sj-os{color:#E8955A;} .sj-tbl th.sj-skk{color:#4FC3C0;}
+  /* Semua Permohonan: jadual ringkas + menu tindakan (gaya STBM) */
+  .filters input[type=search]{flex:1;min-width:200px;border:1px solid var(--mist);border-radius:8px;padding:7px 12px;font-size:13px;font-family:inherit;background:var(--paper-2);color:var(--ink);}
+  .filters input[type=search]:focus{outline:none;border-color:var(--gold);}
+  .ht td{vertical-align:middle;}
+  .ht .t1{font-weight:600;color:var(--ink);}
+  .ht .t2{font-size:11.5px;color:var(--ink-dim);margin-top:2px;}
+  .ht tr.baris{cursor:pointer;}
+  .ht th:last-child,.ht td:last-child{text-align:right;width:56px;}
+  .act-btn{width:34px;height:32px;border-radius:7px;border:1px solid var(--mist);background:var(--paper-2);color:var(--ink);font-size:17px;line-height:1;cursor:pointer;}
+  .act-btn:hover{border-color:var(--gold);color:var(--gold);}
+  .act-menu{position:fixed;z-index:350;background:var(--paper-2);border:1px solid var(--mist);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.55);padding:6px;min-width:170px;display:none;}
+  .act-menu.open{display:block;}
+  .act-menu button{display:block;width:100%;text-align:left;background:none;border:none;color:var(--ink);font-family:inherit;font-size:13px;padding:9px 12px;border-radius:7px;cursor:pointer;}
+  .act-menu button:hover{background:var(--mist);}
+  .act-menu button.danger{color:var(--coral);}
+  .dt-grid{display:grid;grid-template-columns:130px 1fr;gap:7px 12px;font-size:13px;margin:4px 0 6px;}
+  .dt-grid b{color:var(--ink-dim);font-weight:600;font-size:12px;}
+  .dt-grid span{color:var(--ink);word-break:break-word;}
+  .dt-sec{font-size:10.5px;font-weight:700;color:var(--gold);letter-spacing:.08em;text-transform:uppercase;margin:14px 0 6px;padding-top:10px;border-top:1px solid var(--mist);}
+  #detailDlg .cdlg{max-width:520px;max-height:88vh;overflow-y:auto;}
 </style>
 </head>
 <body>
@@ -306,7 +326,9 @@
         <div id="page-semua" style="display:none;">
           <div class="page-header"><h2>Semua Permohonan</h2><p>Rekod lengkap semua permohonan PKA</p></div>
           <div class="filters">
+            <input type="search" id="filterCari" placeholder="Cari nama, destinasi atau no. rujukan...">
             <select id="filterPemandu"><option value="">Semua PKA</option></select>
+            <select id="filterJenis"><option value="">Semua Jenis</option><option value="OS">OS</option><option value="SKK">SKK</option></select>
             <select id="filterStatus">
               <option value="">Semua Status</option>
               <option value="Menunggu">Menunggu</option>
@@ -316,11 +338,11 @@
             </select>
           </div>
           <div class="card history-table-wrap" style="overflow-x:auto;">
-            <table>
+            <table class="ht">
               <thead>
-                <tr><th>Pemohon</th><th>Bahagian</th><th>Tarikh Mula</th><th>Tarikh Kembali</th><th>Masa</th><th>Jenis</th><th>Destinasi</th><th>Bil. Orang</th><th>PKA</th><th>No. Kenderaan</th><th>Status</th><th>Catatan</th><th>Cetak</th><th>Tindakan</th></tr>
+                <tr><th>Pemohon</th><th>Perjalanan</th><th>Destinasi</th><th>PKA &amp; Kenderaan</th><th>Status</th><th></th></tr>
               </thead>
-              <tbody id="historyBody"><tr><td colspan="14" style="text-align:center;color:var(--ink-dim);padding:28px;">Memuatkan...</td></tr></tbody>
+              <tbody id="historyBody"><tr><td colspan="6" style="text-align:center;color:var(--ink-dim);padding:28px;">Memuatkan...</td></tr></tbody>
             </table>
           </div>
           <div class="history-cards" id="historyCards"></div>
@@ -1166,15 +1188,21 @@
     function renderHistory(){
       var pemandu=document.getElementById('filterPemandu').value;
       var status=document.getElementById('filterStatus').value;
+      var jenis=document.getElementById('filterJenis').value;
+      var cari=document.getElementById('filterCari').value.trim().toUpperCase();
       var allRows=[];
       for(var i=0;i<allBookings.length;i++){
         var b=allBookings[i];
-        if((!pemandu||b.pemandu===pemandu)&&(!status||b.status===status)) allRows.push(b);
+        if(pemandu && b.pemandu!==pemandu) continue;
+        if(status && b.status!==status) continue;
+        if(jenis && b.jenisPerjalanan!==jenis) continue;
+        if(cari && (String(b.nama)+' '+String(b.destinasi)+' '+String(b.id)+' '+String(b.pemandu)+' '+String(b.kenderaan)).toUpperCase().indexOf(cari)===-1) continue;
+        allRows.push(b);
       }
       var tbody=document.getElementById('historyBody');
       var pagBar=document.getElementById('paginationBar');
       if(!allRows.length){
-        tbody.innerHTML='<tr><td colspan="14" style="text-align:center;color:var(--ink-dim);padding:28px;">Tiada rekod.</td></tr>';
+        tbody.innerHTML='<tr><td colspan="6" style="text-align:center;color:var(--ink-dim);padding:28px;">Tiada rekod.</td></tr>';
         document.getElementById('historyCards').innerHTML='<div class="empty-state">Tiada rekod.</div>';
         pagBar.style.display='none';
         return;
@@ -1195,41 +1223,23 @@
       var html='';
       for(var j=0;j<rows.length;j++){
         var b=rows[j];
-        html+='<tr>';
-        html+='<td>'+escapeHtml(b.nama)+'<br><span style="color:var(--ink-dim);font-size:11.5px;">'+escapeHtml(b.emel)+'</span></td>';
-        html+='<td>'+escapeHtml(b.bahagian)+(b.unit&&b.unit!=='-'?'<br><span style="color:var(--ink-dim);font-size:11px;">'+escapeHtml(b.unit)+'</span>':'')+'</td>';
-        html+='<td>'+escapeHtml(b.tarikhMula)+'</td>';
-        html+='<td>'+escapeHtml(b.tarikhKembali)+'</td>';
-        html+='<td>'+escapeHtml(b.masaMula)+(b.masaTamat?' &ndash; '+escapeHtml(b.masaTamat):'')+'</td>';
-        html+='<td>'+(b.jenisPerjalanan?escapeHtml(b.jenisPerjalanan):'<span style="color:var(--ink-dim);">-</span>')+'</td>';
-        html+='<td>'+escapeHtml(b.destinasi)+'</td>';
-        html+='<td>'+escapeHtml(b.bilanganOrang||'-')+'</td>';
-        html+='<td>'+(b.pemandu&&b.pemandu!=='-'?escapeHtml(b.pemandu):'<span style="color:var(--ink-dim);">Belum ditugaskan</span>')+'</td>';
-        html+='<td>'+(b.kenderaan&&b.kenderaan!=='-'?kenderaanLabel(b.kenderaan,b.jenisKenderaan):'<span style="color:var(--ink-dim);">-</span>')+'</td>';
-        html+='<td><span class="badge badge-'+b.status+'">'+escapeHtml(b.status)+'</span>'+(b.lewat?'<br><span class="badge badge-lewat" style="margin:4px 0 0;">Lewat</span>':'')+'</td>';
-        html+='<td>'+escapeHtml(b.catatanAdmin)+(b.pemanduAuth?'<div style="font-size:11px;color:var(--ok);margin-top:4px;">Pemandu authorized: '+escapeHtml(b.pemanduAuth)+'</div>':'')+(b.sejarahTukar?'<div class="log-tukar">'+escapeHtml(b.sejarahTukar)+'</div>':'')+'</td>';
-        html+='<td><a class="btn btn-ghost btn-sm" href="print.html?id='+encodeURIComponent(b.id)+'">Cetak</a></td>';
-        if(b.status==='Diluluskan'){
-          html+='<td style="white-space:nowrap;"><button class="btn btn-ghost btn-sm edit-btn" data-id="'+escapeHtml(b.id)+'">Kemas Kini</button> <button class="btn btn-danger btn-sm cancel-btn" data-id="'+escapeHtml(b.id)+'">Batalkan</button></td>';
-        } else if(b.status==='Menunggu'){
-          html+='<td><button class="btn btn-danger btn-sm cancel-btn" data-id="'+escapeHtml(b.id)+'">Batalkan</button></td>';
-        } else {
-          html+='<td>&mdash;</td>';
-        }
+        var jarak=b.tarikhKembali&&b.tarikhKembali!==b.tarikhMula;
+        html+='<tr class="baris" data-id="'+escapeHtml(b.id)+'">';
+        html+='<td><div class="t1">'+escapeHtml(b.nama)+'</div><div class="t2">'+escapeHtml(b.bahagian)+'</div></td>';
+        html+='<td><div class="t1">'+escapeHtml(tarikhPendek(b.tarikhMula))+(jarak?' &rarr; '+escapeHtml(tarikhPendek(b.tarikhKembali)):'')+'</div><div class="t2">'+escapeHtml(b.masaMula)+(b.masaTamat?' &ndash; '+escapeHtml(b.masaTamat):'')+(b.bilanganOrang?' &middot; '+escapeHtml(b.bilanganOrang)+' orang':'')+'</div></td>';
+        html+='<td><div class="t1">'+escapeHtml(b.destinasi)+'</div><div class="t2">'+(b.jenisPerjalanan?'<span class="badge badge-jenis" style="margin:0;">'+escapeHtml(b.jenisPerjalanan)+'</span>':'Belum dikategori')+'</div></td>';
+        html+='<td>'+(b.pemandu&&b.pemandu!=='-'?'<div class="t1">'+escapeHtml(b.pemandu)+'</div><div class="t2">'+escapeHtml(b.kenderaan&&b.kenderaan!=='-'?b.kenderaan:'')+'</div>':'<span style="color:var(--ink-dim);">Belum ditugaskan</span>')+'</td>';
+        html+='<td><span class="badge badge-'+b.status+'">'+escapeHtml(b.status)+'</span>'+(b.lewat?' <span class="badge badge-lewat" style="margin:0;">Lewat</span>':'')+(b.sejarahTukar?'<div class="t2" style="color:var(--gold-light);">&#8635; Pernah dikemas kini</div>':'')+'</td>';
+        html+='<td><button class="act-btn" data-id="'+escapeHtml(b.id)+'" aria-label="Tindakan">&#8942;</button></td>';
         html+='</tr>';
       }
       tbody.innerHTML=html;
-      Array.prototype.forEach.call(tbody.querySelectorAll('.edit-btn'), function(btn){
-        btn.addEventListener('click', function(){ bukaKemasKini(this.getAttribute('data-id')); });
+      Array.prototype.forEach.call(tbody.querySelectorAll('.act-btn'), function(btn){
+        btn.addEventListener('click', function(e){ e.stopPropagation(); bukaMenuTindakan(this.getAttribute('data-id'), this); });
       });
-
-      var cancelBtns=tbody.querySelectorAll('.cancel-btn');
-      for(var k=0;k<cancelBtns.length;k++){
-        cancelBtns[k].addEventListener('click',function(){
-          var id=this.getAttribute('data-id'), btn=this;
-          bukaDialogBatal(id, function(reason){ cancelBookingRow(id,reason,btn); });
-        });
-      }
+      Array.prototype.forEach.call(tbody.querySelectorAll('tr.baris'), function(tr){
+        tr.addEventListener('click', function(){ bukaButiran(this.getAttribute('data-id')); });
+      });
 
       renderHistoryCards(rows);
     }
@@ -1243,38 +1253,27 @@
       var html='';
       for(var i=0;i<rows.length;i++){
         var b=rows[i];
+        var jarakK=b.tarikhKembali&&b.tarikhKembali!==b.tarikhMula;
         html+='<div class="hist-card" data-id="'+escapeHtml(b.id)+'">';
         html+='<div class="hist-card-top">';
-        html+='<div><div class="hist-card-name">'+escapeHtml(b.nama)+'</div><div class="hist-card-email">'+escapeHtml(b.emel)+'</div></div>';
-        html+='<div style="text-align:right;"><span class="badge badge-'+b.status+'">'+escapeHtml(b.status)+'</span>'+(b.lewat?'<br><span class="badge badge-lewat" style="margin:4px 0 0;">Lewat</span>':'')+'</div>';
+        html+='<div style="min-width:0;"><div class="hist-card-name">'+escapeHtml(b.nama)+'</div><div class="hist-card-email">'+escapeHtml(tarikhPendek(b.tarikhMula))+(jarakK?' &rarr; '+escapeHtml(tarikhPendek(b.tarikhKembali)):'')+' &middot; '+escapeHtml(b.masaMula)+(b.masaTamat?' &ndash; '+escapeHtml(b.masaTamat):'')+'</div></div>';
+        html+='<div style="text-align:right;flex-shrink:0;"><span class="badge badge-'+b.status+'">'+escapeHtml(b.status)+'</span>'+(b.lewat?'<br><span class="badge badge-lewat" style="margin:4px 0 0;">Lewat</span>':'')+'</div>';
         html+='</div>';
-        html+='<div class="hist-card-row"><b>Bahagian</b>'+escapeHtml(b.bahagian)+(b.unit&&b.unit!=='-'?' &middot; '+escapeHtml(b.unit):'')+'</div>';
-        html+='<div class="hist-card-row"><b>Tarikh</b>'+escapeHtml(b.tarikhMula)+' &rarr; '+escapeHtml(b.tarikhKembali)+' &middot; '+escapeHtml(b.masaMula)+(b.masaTamat?' &ndash; '+escapeHtml(b.masaTamat):'')+'</div>';
         html+='<div class="hist-card-row"><b>Destinasi</b>'+escapeHtml(b.destinasi)+(b.jenisPerjalanan?' <span class="badge badge-jenis">'+escapeHtml(b.jenisPerjalanan)+'</span>':'')+'</div>';
-        html+='<div class="hist-card-row"><b>Bil. Orang</b>'+escapeHtml(b.bilanganOrang||'-')+'</div>';
-        html+='<div class="hist-card-row"><b>PKA</b>'+(b.pemandu&&b.pemandu!=='-'?escapeHtml(b.pemandu):'<span style="color:var(--ink-dim);">Belum ditugaskan</span>')+
-              (b.kenderaan&&b.kenderaan!=='-'?' &middot; '+kenderaanLabel(b.kenderaan,b.jenisKenderaan):'')+'</div>';
-        if(b.pemanduAuth){
-          html+='<div class="hist-card-row"><b>Authorized</b>'+escapeHtml(b.pemanduAuth)+' &middot; '+escapeHtml(b.kenderaanAuth)+'</div>';
-        }
-        if(b.catatanAdmin){
-          html+='<div class="hist-card-note">'+escapeHtml(b.catatanAdmin)+'</div>';
-        }
-        if(b.sejarahTukar){
-          html+='<div class="log-tukar">'+escapeHtml(b.sejarahTukar)+'</div>';
-        }
+        html+='<div class="hist-card-row"><b>PKA</b>'+(b.pemandu&&b.pemandu!=='-'?escapeHtml(b.pemandu)+(b.kenderaan&&b.kenderaan!=='-'?' &middot; '+escapeHtml(b.kenderaan):''):'<span style="color:var(--ink-dim);">Belum ditugaskan</span>')+'</div>';
         html+='<div class="hist-card-actions">';
-        html+='<a class="btn btn-ghost btn-sm" href="print.html?id='+encodeURIComponent(b.id)+'">Cetak</a>';
-        if(b.status==='Diluluskan'){
-          html+='<button class="btn btn-ghost btn-sm hist-edit-btn" data-id="'+escapeHtml(b.id)+'">Kemas Kini</button>';
-        }
-        if(b.status==='Menunggu'||b.status==='Diluluskan'){
-          html+='<button class="btn btn-danger btn-sm hist-cancel-btn" data-id="'+escapeHtml(b.id)+'">Batalkan</button>';
-        }
+        html+='<button class="btn btn-ghost btn-sm hist-detail-btn" data-id="'+escapeHtml(b.id)+'">Lihat Butiran</button>';
+        html+='<button class="act-btn hist-act-btn" data-id="'+escapeHtml(b.id)+'" aria-label="Tindakan" style="flex:0 0 40px;">&#8942;</button>';
         html+='</div>';
         html+='</div>';
       }
       el.innerHTML=html;
+      Array.prototype.forEach.call(el.querySelectorAll('.hist-act-btn'), function(btn){
+        btn.addEventListener('click', function(e){ e.stopPropagation(); bukaMenuTindakan(this.getAttribute('data-id'), this); });
+      });
+      Array.prototype.forEach.call(el.querySelectorAll('.hist-detail-btn'), function(btn){
+        btn.addEventListener('click', function(){ bukaButiran(this.getAttribute('data-id')); });
+      });
       Array.prototype.forEach.call(el.querySelectorAll('.hist-edit-btn'), function(btn){
         btn.addEventListener('click', function(){ bukaKemasKini(this.getAttribute('data-id')); });
       });
@@ -1302,6 +1301,8 @@
     }
 
     document.getElementById('filterPemandu').addEventListener('change',function(){ historyPage=1; renderHistory(); });
+    document.getElementById('filterJenis').addEventListener('change',function(){ historyPage=1; renderHistory(); });
+    document.getElementById('filterCari').addEventListener('input',function(){ historyPage=1; renderHistory(); });
     document.getElementById('filterStatus').addEventListener('change',function(){ historyPage=1; renderHistory(); });
     document.getElementById('pagePrev').addEventListener('click',function(){
       if(historyPage>1){ historyPage--; renderHistory(); }
@@ -1323,6 +1324,78 @@
       </div>
     </div>
   </div>
+  <div class="act-menu" id="actMenu"></div>
+  <div class="cdlg-overlay" id="detailDlg">
+    <div class="cdlg" role="dialog" aria-modal="true" aria-labelledby="detailDlgTitle">
+      <h3 id="detailDlgTitle">Butiran Permohonan</h3>
+      <div id="detailDlgBody"></div>
+      <div class="cdlg-actions" id="detailDlgActs"></div>
+    </div>
+  </div>
+  <script>
+    var BULAN_PENDEK=['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis'];
+    function tarikhPendek(t){ var p=String(t||'').split('-'); if(p.length<3) return t||''; return parseInt(p[2],10)+' '+BULAN_PENDEK[parseInt(p[1],10)-1]+' '+p[0]; }
+    (function(){
+      var menu=document.getElementById('actMenu');
+      function cari(id){ return allBookings.find(function(x){ return x.id===id; }); }
+      function tutupMenu(){ menu.classList.remove('open'); }
+      document.addEventListener('click', tutupMenu);
+      window.addEventListener('scroll', tutupMenu, true);
+      function batal(id){ bukaDialogBatal(id, function(reason){ cancelBookingRow(id, reason, {}); }); }
+      window.bukaMenuTindakan=function(id, btn){
+        var b=cari(id); if(!b) return;
+        var h='<button data-a="butiran">&#128196; Lihat Butiran</button><button data-a="cetak">&#128424; Cetak Borang</button>';
+        if(b.status==='Diluluskan') h+='<button data-a="kemaskini">&#9998; Kemas Kini Tugasan</button>';
+        if(b.status==='Menunggu'||b.status==='Diluluskan') h+='<button data-a="batal" class="danger">&#10007; Batalkan</button>';
+        menu.innerHTML=h;
+        menu.classList.add('open');
+        var r=btn.getBoundingClientRect(), w=menu.offsetWidth, hh=menu.offsetHeight;
+        var top=r.bottom+4; if(top+hh>window.innerHeight-8) top=r.top-hh-4;
+        menu.style.top=Math.max(8,top)+'px';
+        menu.style.left=Math.max(8,Math.min(window.innerWidth-w-8, r.right-w))+'px';
+        Array.prototype.forEach.call(menu.querySelectorAll('button'), function(m){
+          m.addEventListener('click', function(e){
+            e.stopPropagation(); tutupMenu();
+            var a=this.getAttribute('data-a');
+            if(a==='butiran') bukaButiran(id);
+            else if(a==='cetak') window.location.href='print.html?id='+encodeURIComponent(id);
+            else if(a==='kemaskini') bukaKemasKini(id);
+            else if(a==='batal') batal(id);
+          });
+        });
+      };
+      var dlg=document.getElementById('detailDlg');
+      function baris(l,v){ return v&&v!=='-'?'<b>'+l+'</b><span>'+v+'</span>':''; }
+      window.bukaButiran=function(id){
+        var b=cari(id); if(!b) return;
+        var e=escapeHtml;
+        var h='<p style="margin-bottom:8px;">No. rujukan: '+e(b.id)+' &middot; <span class="badge badge-'+b.status+'" style="margin:0;">'+e(b.status)+'</span>'+(b.lewat?' <span class="badge badge-lewat" style="margin:0;">Lewat</span>':'')+'</p>';
+        h+='<div class="dt-sec" style="border-top:none;padding-top:0;margin-top:4px;">Perjalanan</div><div class="dt-grid">'+
+          baris('Tarikh', e(tarikhPendek(b.tarikhMula))+(b.tarikhKembali!==b.tarikhMula?' &rarr; '+e(tarikhPendek(b.tarikhKembali)):''))+
+          baris('Masa', e(b.masaMula)+(b.masaTamat?' &ndash; '+e(b.masaTamat):''))+
+          baris('Jenis', b.jenisPerjalanan?(b.jenisPerjalanan==='OS'?'Outstation (OS)':'Sekitar Kota Kinabalu (SKK)'):'Belum dikategori')+
+          baris('Destinasi', e(b.destinasi))+baris('Tujuan', e(b.tujuan))+baris('Bilangan Orang', e(b.bilanganOrang))+'</div>';
+        h+='<div class="dt-sec">Pemohon</div><div class="dt-grid">'+
+          baris('Nama', e(b.nama))+baris('Bahagian', e(b.bahagian))+baris('Unit', e(b.unit))+baris('Emel', e(b.emel))+baris('Tarikh Mohon', e(b.tarikhMohon))+'</div>';
+        h+='<div class="dt-sec">PKA &amp; Kenderaan</div><div class="dt-grid">'+
+          baris('PKA', b.pemandu&&b.pemandu!=='-'?e(b.pemandu):'Belum ditugaskan')+
+          baris('No. Kenderaan', b.kenderaan&&b.kenderaan!=='-'?e(b.kenderaan)+(b.jenisKenderaan?' ('+e(b.jenisKenderaan)+')':''):'')+
+          baris('No. Phone PKA', e(b.noPhonePemandu))+
+          baris('Pemandu Authorized', b.pemanduAuth?e(b.pemanduAuth)+' &middot; '+e(b.kenderaanAuth):'')+'</div>';
+        if(b.catatanAdmin) h+='<div class="dt-sec">Catatan</div><div style="font-size:13px;">'+e(b.catatanAdmin)+'</div>';
+        if(b.sejarahTukar) h+='<div class="dt-sec">Sejarah Pertukaran</div><div class="log-tukar" style="font-size:12px;">'+e(b.sejarahTukar)+'</div>';
+        document.getElementById('detailDlgBody').innerHTML=h;
+        var act='<a class="btn btn-ghost" href="print.html?id='+encodeURIComponent(b.id)+'" style="flex:1;text-align:center;line-height:24px;">Cetak</a>';
+        if(b.status==='Diluluskan') act+='<button class="btn btn-primary" id="dtEdit">Kemas Kini</button>';
+        act+='<button class="btn" id="dtTutup">Tutup</button>';
+        document.getElementById('detailDlgActs').innerHTML=act;
+        document.getElementById('dtTutup').addEventListener('click', function(){ dlg.classList.remove('open'); });
+        var ed=document.getElementById('dtEdit'); if(ed) ed.addEventListener('click', function(){ dlg.classList.remove('open'); bukaKemasKini(b.id); });
+        dlg.classList.add('open');
+      };
+      dlg.addEventListener('click', function(e){ if(e.target===dlg) dlg.classList.remove('open'); });
+    })();
+  </script>
   <div class="cdlg-overlay" id="editDlg">
     <div class="cdlg" role="dialog" aria-modal="true" aria-labelledby="editDlgTitle" style="max-width:460px;">
       <h3 id="editDlgTitle">Kemas Kini Tugasan</h3>
