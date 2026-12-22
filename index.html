@@ -209,6 +209,23 @@
   .auth-box .auth-toggle input{width:auto;accent-color:var(--gold);}
   .auth-fields{display:none;margin-top:12px;}
   .auth-fields.show{display:block;}
+  /* Jadual PKA ikut tarikh */
+  .tkh-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:12px;-webkit-overflow-scrolling:touch;}
+  .tkh-chip{flex-shrink:0;border:1px solid var(--mist);background:var(--paper-2);color:var(--ink-dim);border-radius:9px;padding:7px 11px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;text-align:center;line-height:1.25;}
+  .tkh-chip b{display:block;font-size:13px;color:var(--ink);}
+  .tkh-chip .bil{display:inline-block;margin-top:3px;font-size:10.5px;background:var(--mist);color:var(--ink);border-radius:100px;padding:0 7px;}
+  .tkh-chip.on{border-color:var(--gold);background:rgba(212,168,67,0.14);color:var(--gold);}
+  .tkh-chip.on b{color:var(--gold-light);}
+  .tkh-chip.on .bil{background:var(--gold);color:var(--navy);}
+  .tkh-tajuk{font-size:12px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;}
+  .tg{display:flex;gap:12px;background:var(--paper-2);border:1px solid var(--mist);border-radius:9px;padding:11px 13px;margin-bottom:8px;}
+  .tg-masa{flex-shrink:0;width:62px;border-right:1px solid var(--mist);padding-right:10px;}
+  .tg-masa b{display:block;font-size:14px;color:var(--gold-light);}
+  .tg-masa span{font-size:11px;color:var(--ink-dim);}
+  .tg-isi{flex:1;min-width:0;font-size:12px;color:var(--ink-dim);line-height:1.5;}
+  .tg-dest{font-size:14px;font-weight:700;color:var(--ink);margin-bottom:2px;}
+  .tg-jenis{display:inline-block;font-size:10px;font-weight:700;border-radius:100px;padding:1px 7px;margin-left:6px;vertical-align:2px;background:rgba(91,155,213,0.18);color:#8fbbe6;}
+  .tg-hari{display:inline-block;font-size:10px;font-weight:700;border-radius:100px;padding:1px 7px;margin-left:4px;vertical-align:2px;background:rgba(212,168,67,0.15);color:var(--gold);}
   </style>
 </head>
 <body>
@@ -577,23 +594,57 @@
         }
         if (!rows.length){
           html += '<p style="font-size:12.5px;color:var(--ink-dim);">Tiada perjalanan akan datang dijadualkan.</p>';
-        } else {
-          rows.forEach(function(r){
-            html += '<div class="sched-item">';
-            html += '<div class="sched-row"><b>Tarikh</b>' + r.tarikhMula + ' &rarr; ' + r.tarikhKembali + '</div>';
-            html += '<div class="sched-row"><b>Masa Mula</b>' + r.masaMula + '</div>';
-            html += '<div class="sched-row"><b>Destinasi</b>' + r.destinasi + (r.jenisPerjalanan ? ' ('+r.jenisPerjalanan+')' : '') + '</div>';
-            if (r.masaTamat){ html += '<div class="sched-row"><b>Masa Tamat</b>' + r.masaTamat + '</div>'; }
-            if (r.bilanganOrang){ html += '<div class="sched-row"><b>Bilangan Orang</b>' + r.bilanganOrang + '</div>'; }
-            html += '<div class="sched-row"><b>Tujuan</b>' + r.tujuan + '</div>';
-            html += '<div class="sched-row"><b>No. Kenderaan</b>' + (r.kenderaan||'-') + '</div>';
-            if (r.jenisKenderaan){ html += '<div class="sched-row"><b>Jenis Kenderaan</b>' + r.jenisKenderaan + '</div>'; }
-            html += '<div class="sched-row"><b>Nama/Unit</b>' + (r.nama||'-') + (r.unit && r.unit!=='-' ? ' &middot; '+r.unit : '') + '</div>';
-            html += '<div class="sched-row"><b>Bahagian</b>' + (r.bahagian||'-') + '</div>';
-            if (r.noPhonePemandu){ html += '<div class="sched-row"><b>No. Phone PKA</b>' + r.noPhonePemandu + '</div>'; }
-            html += '</div>';
-          });
+          body.innerHTML = html;
+          return;
         }
+        // Kumpul tugasan ikut tarikh. Perjalanan lebih sehari dipaparkan pada setiap hari yang terlibat.
+        var hariIni = fmtDate(new Date()), ikutHari = {};
+        rows.forEach(function(r){
+          var d = new Date((r.tarikhMula < hariIni ? hariIni : r.tarikhMula) + 'T00:00:00');
+          for (var n = 0; n < 31; n++){
+            var k = fmtDate(d);
+            if (k > r.tarikhKembali) break;
+            (ikutHari[k] = ikutHari[k] || []).push(r);
+            d.setDate(d.getDate() + 1);
+          }
+        });
+        var senaraiHari = Object.keys(ikutHari).sort();
+        var HARI = ['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'];
+        var BLN = ['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis'];
+        var esok = (function(){ var x = new Date(); x.setDate(x.getDate()+1); return fmtDate(x); })();
+        function labelHari(k){ return k === hariIni ? 'Hari Ini' : (k === esok ? 'Esok' : HARI[new Date(k+'T00:00:00').getDay()]); }
+        function labelTarikh(k){ var p = k.split('-'); return parseInt(p[2],10) + ' ' + BLN[parseInt(p[1],10)-1]; }
+        html += '<div class="tkh-chips" id="tkhChips">' + senaraiHari.map(function(k, i){
+          return '<button class="tkh-chip' + (i === 0 ? ' on' : '') + '" data-k="' + k + '">' + labelHari(k) + '<b>' + labelTarikh(k) + '</b><span class="bil">' + ikutHari[k].length + ' tugasan</span></button>';
+        }).join('') + '</div><div id="tkhIsi"></div>';
+        body.innerHTML = html;
+        function lukisHari(k){
+          var senarai = ikutHari[k].slice().sort(function(a, b){ return String(a.masaMula).localeCompare(String(b.masaMula)); });
+          var h = '<div class="tkh-tajuk">' + labelHari(k) + ', ' + labelTarikh(k) + ' ' + k.substring(0,4) + '</div>';
+          h += senarai.map(function(r){
+            var jarak = r.tarikhKembali !== r.tarikhMula;
+            var hariKe = jarak ? (Math.round((new Date(k+'T00:00:00') - new Date(r.tarikhMula+'T00:00:00')) / 86400000) + 1) : 0;
+            var jumHari = jarak ? (Math.round((new Date(r.tarikhKembali+'T00:00:00') - new Date(r.tarikhMula+'T00:00:00')) / 86400000) + 1) : 0;
+            var masaAtas = (!jarak || k === r.tarikhMula) ? (r.masaMula || '-') : 'Sepanjang';
+            var masaBawah = (!jarak || k === r.tarikhKembali) ? (r.masaTamat ? 'hingga ' + r.masaTamat : '') : 'hari';
+            return '<div class="tg"><div class="tg-masa"><b>' + masaAtas + '</b><span>' + masaBawah + '</span></div><div class="tg-isi">' +
+              '<div class="tg-dest">' + (r.destinasi || '-') + (r.jenisPerjalanan ? '<span class="tg-jenis">' + r.jenisPerjalanan + '</span>' : '') + (jarak ? '<span class="tg-hari">Hari ' + hariKe + '/' + jumHari + '</span>' : '') + '</div>' +
+              (r.tujuan || '') + '<br>' +
+              '&#128664; ' + (r.kenderaan || '-') + (r.jenisKenderaan ? ' (' + r.jenisKenderaan + ')' : '') + (r.bilanganOrang ? ' &middot; ' + r.bilanganOrang + ' orang' : '') + '<br>' +
+              '&#128100; ' + (r.nama || '-') + (r.unit && r.unit !== '-' ? ' &middot; ' + r.unit : '') +
+              (jarak ? '<br>&#128197; ' + labelTarikh(r.tarikhMula) + ' &rarr; ' + labelTarikh(r.tarikhKembali) : '') +
+              '</div></div>';
+          }).join('');
+          document.getElementById('tkhIsi').innerHTML = h;
+        }
+        Array.prototype.forEach.call(body.querySelectorAll('.tkh-chip'), function(c){
+          c.addEventListener('click', function(){
+            Array.prototype.forEach.call(body.querySelectorAll('.tkh-chip'), function(x){ x.classList.toggle('on', x === c); });
+            lukisHari(this.getAttribute('data-k'));
+          });
+        });
+        lukisHari(senaraiHari[0]);
+        return;
         body.innerHTML = html;
       } catch (err) {
         body.innerHTML = '<p style="font-size:12.5px;color:var(--coral);">Ralat: ' + err.message + '</p>';
