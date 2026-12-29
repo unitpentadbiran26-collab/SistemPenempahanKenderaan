@@ -21,6 +21,14 @@
   function simpan(s) { try { localStorage.setItem(KUNCI, JSON.stringify(s)); } catch (e) { } }
   function buang() { try { localStorage.removeItem(KUNCI); } catch (e) { } }
   function apiUrl() { return (typeof API_URL !== 'undefined') ? API_URL : ''; }
+  // Status log masuk terakhir yang diketahui di peranti ini ('1' = ON, '0' = OFF, kosong = belum tahu)
+  function wajibTerakhir() { try { return localStorage.getItem('spp_wajib') || ''; } catch (e) { return ''; } }
+  function ingatWajib(on) { try { localStorage.setItem('spp_wajib', on ? '1' : '0'); } catch (e) { } }
+  // Tudung halaman semasa menunggu (elak halaman kosong terpapar sebelum skrin log masuk)
+  var perluTudung = !baca() && wajibTerakhir() !== '0';
+  if (perluTudung) document.documentElement.classList.add('spp-tunggu');
+  function bukaTudung() { document.documentElement.classList.remove('spp-tunggu'); }
+  setTimeout(bukaTudung, 12000); // keselamatan: jangan tutup halaman terlalu lama jika sambungan gagal
   function esc(t) {
     return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -39,7 +47,7 @@
     return asliFetch(input, init).then(function (res) {
       try {
         res.clone().json().then(function (j) {
-          if (j && j.success === false && j.error === 'LOGIN_DIPERLUKAN') { buang(); tunjukLogin(); }
+          if (j && j.success === false && j.error === 'LOGIN_DIPERLUKAN') { buang(); ingatWajib(true); tunjukLogin(); }
         }).catch(function () { });
       } catch (e) { }
       return res;
@@ -48,6 +56,10 @@
 
   // ---------- Gaya ----------
   var css = '' +
+    'html.spp-tunggu body > *:not(#sppLogin){visibility:hidden !important;}' +
+    'html.spp-tunggu body{background:#0F0E2A !important;}' +
+    'html.spp-tunggu::after{content:"Memuatkan SPP...";position:fixed;top:45%;left:0;right:0;text-align:center;color:#9AA5B4;font:600 14px Inter,-apple-system,Segoe UI,sans-serif;letter-spacing:.04em;}' +
+    'html.spp-tunggu:has(#sppLogin)::after{content:none;}' +
     '#sppLogin{position:fixed;inset:0;z-index:9999;background:#0F0E2A;display:flex;align-items:flex-start;justify-content:center;padding:60px 18px;overflow-y:auto;font-family:Inter,-apple-system,Segoe UI,sans-serif;}' +
     '#sppLogin .kad{width:100%;max-width:360px;background:#1E1E3A;border:1px solid #2E2E55;border-radius:14px;padding:30px 26px;box-shadow:0 24px 60px rgba(0,0,0,.6);text-align:center;color:#F0EDE8;}' +
     '#sppLogin img{width:54px;height:54px;object-fit:contain;margin-bottom:10px;}' +
@@ -84,6 +96,7 @@
       '</div>';
     document.body.appendChild(el);
     document.documentElement.style.overflow = 'hidden';
+    bukaTudung();
     var u = el.querySelector('#sppU'), p = el.querySelector('#sppP'), b = el.querySelector('#sppMasuk'), r = el.querySelector('.ralat');
     function hantar() {
       if (!u.value.trim() || !p.value) { r.textContent = 'Sila isi Username dan Password.'; return; }
@@ -155,17 +168,25 @@
   // ---------- Semak status semasa halaman dibuka ----------
   function mula() {
     var url = apiUrl();
-    if (!url) { selesai(); return; }
+    if (!url) { bukaTudung(); selesai(); return; }
+    // Status terakhir ON & tiada sesi: papar skrin log masuk serta-merta (tanpa tunggu pelayan)
+    if (wajibTerakhir() === '1' && !baca()) tunjukLogin();
     var u = new URL(url); u.searchParams.set('action', 'loginStatus');
     asliFetch(u.toString()).then(function (r) { return r.json(); }).then(function (j) {
       status.wajib = !!(j && j.data && j.data.wajib);
+      ingatWajib(status.wajib);
       if (status.wajib) {
         status.sesi = baca();
         if (!status.sesi) tunjukLogin();
         else terapPeranan(status.sesi);
+      } else {
+        // Log masuk sudah dimatikan: tutup skrin log masuk jika sempat dipaparkan
+        var el = document.getElementById('sppLogin');
+        if (el && el.querySelector('#sppMasuk')) { el.remove(); document.documentElement.style.overflow = ''; }
       }
+      bukaTudung();
       selesai();
-    }).catch(function () { selesai(); });
+    }).catch(function () { bukaTudung(); selesai(); });
   }
 
   window.SPP_AUTH = {
