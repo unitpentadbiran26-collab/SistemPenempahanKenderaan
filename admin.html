@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="auth.js"></script>
   <title>Panel Admin - SPP</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -281,6 +282,7 @@
         <a href="#" id="nav-semua">Semua Permohonan</a>
         <a href="#" id="nav-pemandu">Uruskan PKA</a>
         <a href="#" id="nav-sejarah">Sejarah PKA</a>
+        <a href="#" id="nav-tetapan">Tetapan</a>
       </nav>
       <div class="topbar-right">
         <button class="btn-admin" id="notifBtn" style="background:var(--paper-2);color:var(--ink-dim);border:1px solid var(--mist);" title="Status notifikasi">&#128276; <span id="notifBtnLabel">Notifikasi</span></button>
@@ -309,6 +311,10 @@
           <button class="sidebar-item" id="sb-sejarah">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
             Sejarah PKA
+          </button>
+          <button class="sidebar-item" id="sb-tetapan">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 11V7a4 4 0 0 1 8 0v4" stroke="currentColor" stroke-width="1.8"/></svg>
+            Tetapan Log Masuk
           </button>
         </div>
         <div class="sidebar-section">
@@ -450,6 +456,28 @@
           <div class="sj-scroll"><table class="sj-tbl sj-list" id="sjSenarai"></table></div>
         </div>
       </div>
+      <div id="page-tetapan" style="display:none;">
+        <div class="page-header"><h2>Tetapan Log Masuk</h2><p>Hidupkan atau matikan log masuk (username &amp; password) untuk semua yang buka SPP melalui link, QR atau APK.</p></div>
+        <div class="card" style="padding:20px;margin-bottom:20px;max-width:620px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+            <div>
+              <div style="font-size:12px;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.06em;">Status log masuk</div>
+              <div id="tpStatus" style="font-size:22px;font-weight:700;font-family:'Space Grotesk',sans-serif;margin-top:4px;">-</div>
+              <div id="tpNota" style="font-size:12px;color:var(--ink-dim);margin-top:4px;"></div>
+            </div>
+            <button class="btn btn-primary" id="tpTogol" disabled>-</button>
+          </div>
+          <div id="tpSah" style="display:none;margin-top:14px;padding:12px 14px;border:1px solid var(--gold-dark);border-radius:8px;background:rgba(212,168,67,0.08);font-size:13px;">
+            <div id="tpSahTeks" style="margin-bottom:10px;"></div>
+            <div style="display:flex;gap:8px;"><button class="btn btn-primary btn-sm" id="tpSahYa">Ya, teruskan</button><button class="btn btn-sm" id="tpSahTidak">Batal</button></div>
+          </div>
+        </div>
+        <div class="card" style="padding:20px;max-width:620px;">
+          <div style="font-weight:700;font-size:14.5px;margin-bottom:6px;">Akaun Pengguna</div>
+          <p style="font-size:12px;color:var(--ink-dim);margin-bottom:12px;">Untuk tambah akaun, tukar password atau matikan akaun, buka tab <b>Pengguna</b> dalam Google Sheet. Taip password baharu di lajur <b>Password Baharu</b>, kemudian jalankan menu <b>SPP &rarr; Simpan Password Baharu</b>.</p>
+          <div style="overflow-x:auto;"><table><thead><tr><th>Username</th><th>Peranan</th><th>Bahagian</th><th>Password</th><th>Aktif</th></tr></thead><tbody id="tpAkaun"><tr><td colspan="5" style="color:var(--ink-dim);">Memuatkan...</td></tr></tbody></table></div>
+        </div>
+      </div>
       </main>
     </div>
   </div>
@@ -569,22 +597,33 @@
       try {
         await apiPost('checkAdminPin', { pin: pin });
         btn.disabled=false; btn.textContent='Masuk';
-        ADMIN_PIN_VALUE=pin;
-        document.getElementById('pinGate').style.display='none';
-        document.getElementById('adminContent').style.display='block';
-        await muatSenarai();
-        initUnavailForm();
-        initFilters();
-        loadPending(); loadHistory(); loadDriverStatus();
-        requestNotifPermission();
-        startNotifPolling();
-        updateNotifBtn();
+        await bukaPanelAdmin(pin);
       } catch (err) {
         btn.disabled=false; btn.textContent='Masuk';
         errEl.textContent='PIN salah. Sila cuba lagi.';
         document.getElementById('pinInput').value='';
       }
     }
+    var panelDibuka = false;
+    // Buka Panel Admin (selepas PIN betul, atau terus jika log masuk dengan akaun Admin)
+    async function bukaPanelAdmin(pin){
+      if (panelDibuka) return;
+      panelDibuka = true;
+      ADMIN_PIN_VALUE=pin;
+      document.getElementById('pinGate').style.display='none';
+      document.getElementById('adminContent').style.display='block';
+      await muatSenarai();
+      initUnavailForm();
+      initFilters();
+      loadPending(); loadHistory(); loadDriverStatus();
+      requestNotifPermission();
+      startNotifPolling();
+      updateNotifBtn();
+    }
+    // Log masuk ON + akaun Admin: tidak perlu PIN
+    if (window.SPP_AUTH) SPP_AUTH.sedia(function(st){
+      if (st.wajib && st.sesi && st.sesi.peranan === 'Admin') bukaPanelAdmin('SESI');
+    });
     document.getElementById('pinSubmit').addEventListener('click',submitPin);
     document.getElementById('pinInput').addEventListener('keydown',function(e){ if(e.key==='Enter') submitPin(); });
 
@@ -736,6 +775,10 @@
       document.getElementById('page-sejarah').style.display = page==='sejarah'?'block':'none';
       document.getElementById('sb-sejarah').className='sidebar-item'+(page==='sejarah'?' active':'');
       document.getElementById('nav-sejarah').className=page==='sejarah'?'active':'';
+      document.getElementById('page-tetapan').style.display = page==='tetapan'?'block':'none';
+      document.getElementById('sb-tetapan').className='sidebar-item'+(page==='tetapan'?' active':'');
+      document.getElementById('nav-tetapan').className=page==='tetapan'?'active':'';
+      if (page==='tetapan') muatTetapan();
       if (page==='pemandu') loadUnavailList();
       if (page==='sejarah' && !sj.dimuat) sjMuat();
     }
@@ -746,6 +789,50 @@
     document.getElementById('nav-semua').addEventListener('click',function(e){ e.preventDefault(); showAdminPage('semua'); });
     document.getElementById('nav-pemandu').addEventListener('click',function(e){ e.preventDefault(); showAdminPage('pemandu'); });
     document.getElementById('sb-sejarah').addEventListener('click',function(){ showAdminPage('sejarah'); closeDrawer(); });
+    document.getElementById('sb-tetapan').addEventListener('click',function(){ showAdminPage('tetapan'); closeDrawer(); });
+    document.getElementById('nav-tetapan').addEventListener('click',function(e){ e.preventDefault(); showAdminPage('tetapan'); });
+
+    // ====================== TETAPAN LOG MASUK ======================
+    var tpData = null;
+    async function muatTetapan(){
+      try {
+        tpData = await apiGet('getTetapanLogin', { pin: ADMIN_PIN_VALUE });
+        var on = tpData.wajib;
+        var stEl = document.getElementById('tpStatus');
+        stEl.textContent = on ? 'ON' : 'OFF';
+        stEl.style.color = on ? 'var(--ok)' : 'var(--ink-dim)';
+        document.getElementById('tpNota').textContent = on
+          ? 'Semua pengguna perlu log masuk. Sesi kekal ' + tpData.tempohJam + ' jam.'
+          : 'Sistem dibuka tanpa log masuk. Panel Admin guna PIN.';
+        var b = document.getElementById('tpTogol');
+        b.disabled = false;
+        b.textContent = on ? 'Matikan Log Masuk' : 'Hidupkan Log Masuk';
+        b.className = on ? 'btn btn-danger' : 'btn btn-primary';
+        document.getElementById('tpAkaun').innerHTML = tpData.akaun.map(function(a){
+          return '<tr><td><b>'+escapeHtml(a.username)+'</b></td><td>'+escapeHtml(a.peranan)+'</td><td>'+escapeHtml(a.bahagian||'-')+'</td>'+
+            '<td>'+(a.adaPassword?'<span style="color:var(--ok);">Ditetapkan</span>':'<span style="color:var(--coral);">Belum ada</span>')+'</td>'+
+            '<td>'+(a.aktif?'Ya':'<span style="color:var(--coral);">Tidak</span>')+'</td></tr>';
+        }).join('') || '<tr><td colspan="5" style="color:var(--ink-dim);">Tiada akaun. Jalankan setupSheet dalam Apps Script.</td></tr>';
+      } catch(err){ showToast('Ralat: '+err.message, true); }
+    }
+    document.getElementById('tpTogol').addEventListener('click', function(){
+      if (!tpData) return;
+      document.getElementById('tpSahTeks').innerHTML = tpData.wajib
+        ? 'Matikan log masuk? Sesiapa yang ada link, QR atau APK boleh terus buka SPP tanpa log masuk. Panel Admin akan guna PIN semula.'
+        : 'Hidupkan log masuk? Semua pengguna (termasuk anda) perlu log masuk dengan username &amp; password. Pastikan anda tahu password akaun <b>Admin</b>.';
+      document.getElementById('tpSah').style.display = 'block';
+    });
+    document.getElementById('tpSahTidak').addEventListener('click', function(){ document.getElementById('tpSah').style.display = 'none'; });
+    document.getElementById('tpSahYa').addEventListener('click', async function(){
+      var btn = this; btn.disabled = true; btn.textContent = 'Menyimpan...';
+      try {
+        var res = await apiPost('setLoginWajib', { nilai: tpData.wajib ? 'OFF' : 'ON', pin: ADMIN_PIN_VALUE });
+        if (res.ok){
+          showToast(res.wajib ? 'Log masuk kini ON. Sila log masuk dengan akaun Admin.' : 'Log masuk kini OFF.', false);
+          setTimeout(function(){ location.reload(); }, 1500);
+        } else { showToast(res.message, true); btn.disabled = false; btn.textContent = 'Ya, teruskan'; }
+      } catch(err){ showToast('Ralat: '+err.message, true); btn.disabled = false; btn.textContent = 'Ya, teruskan'; }
+    });
     document.getElementById('nav-sejarah').addEventListener('click',function(e){ e.preventDefault(); showAdminPage('sejarah'); });
 
     // ====================== SEJARAH PKA ======================
